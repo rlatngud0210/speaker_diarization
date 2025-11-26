@@ -1,0 +1,26 @@
+{
+  "name": "speaker_diarization",
+  "version": "1.0.0",
+  "description": "",
+  "homepage": "https://github.com/rlatngud0210/speaker_diarization#readme",
+  "bugs": {
+    "url": "https://github.com/rlatngud0210/speaker_diarization/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/rlatngud0210/speaker_diarization.git"
+  },
+  "license": "ISC",
+  "author": "",
+  "type": "module",
+  "main": "elenvenlabs.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "start": "node server.mjs"
+  },
+  "dependencies": {
+    "@elevenlabs/client": "^0.11.3",
+    "dotenv": "^17.2.3",
+    "express": "^5.1.0"
+  }
+}

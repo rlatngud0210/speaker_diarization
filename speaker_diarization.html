@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <title>ElevenLabs Scribe Realtime Demo</title>
+</head>
+<body>
+  <h1>ElevenLabs Scribe Realtime</h1>
+
+  <button id="start">녹음 시작</button>
+  <button id="stop" disabled>녹음 종료</button>
+
+  <h2>실시간 자막</h2>
+  <pre id="log" style="border:1px solid #ccc; padding:8px; max-height:300px; overflow:auto;"></pre>
+
+  <script type="module">
+    import { Scribe, RealtimeEvents } from "https://cdn.jsdelivr.net/npm/@elevenlabs/client/+esm";
+
+    const startBtn = document.getElementById("start");
+    const stopBtn = document.getElementById("stop");
+    const logEl = document.getElementById("log");
+
+    let connection = null;
+
+    function log(line) {
+      logEl.textContent += line + "\n";
+      logEl.scrollTop = logEl.scrollHeight;
+    }
+
+    async function startScribe() {
+     try {
+        startBtn.disabled = true;
+        stopBtn.disabled = false;
+        log("토큰 요청 중...");
+
+        // 👉 아까 만든 Node 서버의 /scribe-token 호출
+        const res = await fetch("/scribe-token");
+        if (!res.ok) throw new Error("토큰 가져오기 실패: " + res.status);
+        const { token } = await res.json();
+        log("토큰 받음. 연결 중...");
+
+        connection = Scribe.connect({
+          token,
+          modelId: "scribe_v2_realtime",
+          includeTimestamps: true,
+          microphone: {
+            echoCancellation: true,
+            noiseSuppression: true,
+            autoGainControl: true,
+          },
+        });
+
+        connection.on(RealtimeEvents.SESSION_STARTED, () => {
+          log("세션 시작 ✔");
+        });
+
+        // 마지막으로 받은 텍스트 저장용
+        let lastPartialText = "";
+        let lastCommittedText = "";
+
+        function log(line) {
+        logEl.textContent += line + "\n";
+        logEl.scrollTop = logEl.scrollHeight;
+        }
+
+        connection.on(RealtimeEvents.PARTIAL_TRANSCRIPT, (data) => {
+        // 새로운 텍스트가 이전과 다를 때만 출력
+        if (data.text && data.text !== lastPartialText) {
+            log("[부분] " + data.text);
+            lastPartialText = data.text;
+        }
+        });
+
+        connection.on(RealtimeEvents.COMMITTED_TRANSCRIPT, (data) => {
+        // committed도 원하면 중복 방지 가능
+        if (data.text && data.text !== lastCommittedText) {
+            log("[확정] " + data.text);
+            lastCommittedText = data.text;
+        }
+        });
+
+        connection.on(RealtimeEvents.CLOSE, () => {
+          log("연결 종료");
+          startBtn.disabled = false;
+          stopBtn.disabled = true;
+        });
+
+      } catch (err) {
+        console.error(err);
+        log("예외 발생: " + err.message);
+        startBtn.disabled = false;
+        stopBtn.disabled = true;
+      }
+    }
+
+    function stopScribe() {
+      if (connection) {
+        connection.close();
+        connection = null;
+      }
+    }
+
+    startBtn.addEventListener("click", startScribe);
+    stopBtn.addEventListener("click", stopScribe);
+  </script>
+</body>
+</html>
